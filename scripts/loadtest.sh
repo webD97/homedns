@@ -95,6 +95,7 @@ cat "$CACHE_DIR"/*.txt \
         if (NF >= 2 && $1 ~ /^([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|[0-9a-fA-F:]*:[0-9a-fA-F:]*)/) name = $2
         else if (NF == 1) name = $1
         else next
+        if (name ~ /^[|][|].*\^$/) name = substr(name, 3, length(name) - 3)
         sub(/^\*\./, "", name); sub(/^\./, "", name); sub(/\.$/, "", name)
         name = tolower(name)
         if (name in skip) next

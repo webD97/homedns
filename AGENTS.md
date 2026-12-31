@@ -64,14 +64,17 @@ is **required** — the cgo resolver ignores the `Dial` hook and silently falls
 back to the system resolver. `bootstrap_dns` rejects hostnames for the same
 reason. The Deployment also sets `dnsPolicy: Default`.
 
-**Two parsing traps, both silent failures.** Both were found by running the
-parser against the real files, and both produce a healthy-looking domain count
-while nothing matches:
+**Parsing traps, all silent failures.** All were found by running the parser
+against the real files:
 
 - oisd prefixes *every* entry with `*.`. Not stripping it loads 269k
-  unmatchable entries.
-- Other list syntaxes look like bare domains. `||ads.example.com^` is a single
-  dot-containing field; `isDomainName` is what rejects it.
+  unmatchable entries, with a healthy-looking domain count.
+- Other list syntaxes look like bare domains. `||ads.example.com^$third-party`
+  is a single dot-containing field; `isDomainName` is what rejects it.
+- The bare `||domain^` form *is* parsed. Pi-hole-Optimized's `comprehensive.txt`
+  switched to it in December 2026, keeping five hosts lines among 354,587 rules.
+  Rejecting it loaded 5 domains, and since 5 is not 0 the refresh counted as a
+  success and replaced `lastGood`.
 
 Also non-negotiable: the `localNames` set. An `/etc/hosts` preamble maps
 `localhost`, `local`, `broadcasthost`, the `ip6-*` names, and a literal
@@ -81,8 +84,10 @@ Also non-negotiable: the `localNames` set. An `/etc/hosts` preamble maps
 lists intend (oisd's header: *"All domains and their subdomains should be
 blocked"*) and what users expect. Verified that neither list contains a public
 suffix or a major domain apex, so promoting entries to subtrees does not
-over-block. Matching is on label boundaries — `tracker.net` must not block
-`mytracker.net`, and there is a test for it.
+over-block. Known exception: `comprehensive.txt` uses its few hosts lines for
+names it wants blocked *exactly* (`sentry.io`, because `docs.sentry.io` is
+allowed), and we block those as subtrees too. Matching is on label boundaries —
+`tracker.net` must not block `mytracker.net`, and there is a test for it.
 
 **Fail-open is a deliberate policy, not a bug.** No PV means a cold pod has no
 list. `Ready()` returns false until one loads, so the LoadBalancer withholds

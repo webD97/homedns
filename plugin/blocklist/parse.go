@@ -23,8 +23,9 @@ var localNames = map[string]struct{}{
 	"ip6-allhosts":          {},
 }
 
-// parseList reads a blocklist and returns the domains it names, handling both
-// /etc/hosts and bare-domain formats. See AGENTS.md for the parsing rules and
+// parseList reads a blocklist and returns the domains it names, handling
+// /etc/hosts, bare-domain and Adblock-style "||domain^" lines, mixed freely
+// within one file. See AGENTS.md for the parsing rules and
 // why each rejection exists.
 func parseList(r io.Reader) ([]string, error) {
 	var out []string
@@ -69,6 +70,15 @@ func parseList(r io.Reader) ([]string, error) {
 // blockable domain.
 func normalizeEntry(s string) (string, bool) {
 	s = strings.ToLower(strings.TrimSpace(s))
+	// Only the bare "||domain^" form means "this domain and its subdomains".
+	// Rules with modifiers ("^$third-party") or exceptions ("@@||") mean
+	// something else, so they keep their punctuation and isDomainName rejects
+	// them.
+	if rule, ok := strings.CutPrefix(s, "||"); ok {
+		if rule, ok = strings.CutSuffix(rule, "^"); ok {
+			s = rule
+		}
+	}
 	s = strings.TrimSuffix(s, ".")
 	// oisd prefixes every entry with "*."; leaving it on loads entries that can
 	// never match a query name.
@@ -85,8 +95,8 @@ func normalizeEntry(s string) (string, bool) {
 }
 
 // isDomainName reports whether s can appear as a query name. This is what stops
-// other list syntaxes (Adblock's "||domain^", for one) from being stored as
-// domains that never match.
+// other list syntaxes (Adblock rules with modifiers, for one) from being stored
+// as domains that never match.
 func isDomainName(s string) bool {
 	if len(s) > 253 {
 		return false

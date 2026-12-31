@@ -46,6 +46,23 @@ TRAILING.Dot.Example.com.
 	assertSameSet(t, got, want)
 }
 
+// One list may mix Adblock-style and hosts lines; comprehensive.txt does.
+func TestParseListAdblockFormat(t *testing.T) {
+	in := `
+0.0.0.0 exact.example.com
+||ads.example.com^
+||*.wild.example.net^
+||UPPER.example.org^
+`
+	got := mustParse(t, in)
+	assertSameSet(t, got, []string{
+		"exact.example.com",
+		"ads.example.com",
+		"wild.example.net",
+		"upper.example.org",
+	})
+}
+
 // Everything here would be wrong to block. The /etc/hosts preamble of a real
 // list maps all of them, so a parser that just takes field 1 of every IP-led
 // line blocks localhost.
@@ -69,7 +86,13 @@ ff02::3 ip6-allhosts
 singlelabel
 # comment only
 
-||adblock-syntax.example.com^
+@@||exception.example.com^
+||modifier.example.com^$third-party
+||path.example.com/ads^
+||unterminated.example.com
+||wild*card.example.com^
+||localhost^
+||192.0.2.1^
 `
 	if got := mustParse(t, in); len(got) != 0 {
 		t.Errorf("expected nothing blockable, got %v", got)

@@ -16,6 +16,7 @@ import (
 var (
 	stevenBlackCount = regexp.MustCompile(`(?m)^#\s*Number of unique domains:\s*([\d,]+)`)
 	oisdCount        = regexp.MustCompile(`(?m)^#\s*Entries:\s*([\d,]+)`)
+	piholeOptCount   = regexp.MustCompile(`(?m)^#\s*Total domains:\s*([\d,]+)`)
 )
 
 // TestLiveLists checks the parser against the live lists. Opt-in because it
@@ -39,6 +40,11 @@ func TestLiveLists(t *testing.T) {
 			name:     "oisd-big",
 			url:      "https://big.oisd.nl/domainswild",
 			declared: oisdCount,
+		},
+		{
+			name:     "pihole-optimized-comprehensive",
+			url:      "https://media.githubusercontent.com/media/zachlagden/Pi-hole-Optimized-Blocklists/main/lists/comprehensive.txt",
+			declared: piholeOptCount,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

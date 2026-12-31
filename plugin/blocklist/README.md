@@ -52,20 +52,25 @@ it exists to avoid.
 
 ## List formats
 
-Both common shapes are detected per line; the caller declares nothing.
+The common shapes are detected per line, so one list may mix them; the caller declares
+nothing.
 
 ```
 0.0.0.0 ads.example.com        # /etc/hosts format (StevenBlack, ...)
 *.ads.example.com              # bare domain list, wildcard (oisd, ...)
 ads.example.com                # bare domain list (hagezi, ...)
+||ads.example.com^             # Adblock-style (Pi-hole-Optimized, ...)
 ```
 
 Comments (`#` to end of line) are stripped, entries are lowercased, and a trailing `.`,
 a leading `*.` and a leading `.` are removed. Dropped as unblockable: bare IPs,
 single-label names, the twelve well-known local names an `/etc/hosts` preamble maps
 (`localhost`, `broadcasthost`, `ip6-allnodes`, …), and anything that is not a valid
-query name — which is what keeps Adblock syntax like `||ads.example.com^` from being
-stored as a domain that can never match.
+query name. Of the Adblock syntax only the bare `||domain^` form is understood: exceptions
+(`@@||domain^`) and rules with modifiers (`||domain^$third-party`) are dropped.
+
+Every entry blocks the domain and all its subdomains, whatever its format, including hosts
+lines that a publisher means as a single hostname.
 
 Verified against the live lists: this parser produces exactly the entry count each one
 declares in its own header (82,561 for StevenBlack; 269,005 for oisd big). `make

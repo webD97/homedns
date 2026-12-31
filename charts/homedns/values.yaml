@@ -17,7 +17,7 @@ fullnameOverride: ""
 blocklist:
   enabled: true
 
-  # /etc/hosts-format and bare-domain lists are both auto-detected.
+  # /etc/hosts-format, bare-domain and "||domain^" lists are all auto-detected.
   urls:
     - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
     # - https://big.oisd.nl/domainswild
